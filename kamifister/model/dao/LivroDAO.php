@@ -1,0 +1,128 @@
+<?php
+
+class LivroDAO {
+
+    public function create($livro) {
+        try {
+            $query = BD::getConexao()->prepare(
+                "INSERT INTO livro(titulo, Editora_id_editora)
+                VALUES (:t, :e)"
+            );
+
+            $query->bindValue(':t', $livro->getTitulo(), PDO::PARAM_STR);
+            $query->bindValue(':e', $livro->getEditora()->getId(), PDO::PARAM_INT);
+
+            $query->execute();
+
+        }
+        catch(PDOException $e) {
+            echo "Erro ao cadastrar livro: " . $e->getMessage();
+        }
+    }
+
+    public function read() {
+        try {
+            $query = BD::getConexao()->prepare(
+                "SELECT * FROM livro"
+            );
+
+            $query->execute();
+
+            $listaLivros = array();
+
+            foreach($query->fetchAll(PDO::FETCH_ASSOC) as $linha) {
+
+                $livro = new Livro();
+
+                $livro->setId($linha['id_Livro']);
+                $livro->setTitulo($linha['titulo']);
+
+                // Atributo da associação (com editora)
+                $daoEditora = new EditorasDAO();
+                $editora = $daoEditora->find($linha['Editora_id_editora']);
+                $livro->setEditora($editora);
+
+                array_push($listaLivros, $livro);
+            }
+
+            return $listaLivros;
+
+        }
+        catch(PDOException $e) {
+            echo "Erro #2: " . $e->getMessage();
+            return array();
+        }
+    }
+
+    public function find($id) {
+        try {
+            $query = BD::getConexao()->prepare(
+                "SELECT * FROM livro WHERE id_Livro = :i"
+            );
+
+            $query->bindValue(':i', $id, PDO::PARAM_INT);
+            $query->execute();
+
+            if($linha = $query->fetch(PDO::FETCH_ASSOC)) {
+
+                $livro = new Livro();
+
+                $livro->setId($linha['id_Livro']);
+                $livro->setTitulo($linha['titulo']);
+
+                // Atributo da associação (com editora)
+                $daoEditora = new EditorasDAO();
+                $editora = $daoEditora->find($linha['Editora_id_editora']);
+                $livro->setEditora($editora);
+
+
+                return $livro;
+            }
+
+            return null;
+
+        }
+        catch(PDOException $e) {
+            echo "Erro #3: " . $e->getMessage();
+            return null;
+        }
+    }
+
+    public function update($livro) {
+        try {
+            $query = BD::getConexao()->prepare(
+                "UPDATE livro
+                SET titulo = :t, Editora_id_editora = :e
+                WHERE id_Livro = :i"
+            );
+
+            $query->bindValue(':t', $livro->getTitulo(), PDO::PARAM_STR);
+            $query->bindValue(':e', $livro->getEditora()->getId(), PDO::PARAM_INT);
+            $query->bindValue(':i', $livro->getId(), PDO::PARAM_INT);
+
+            $query->execute();
+
+        }
+        catch(PDOException $e) {
+            echo "Erro #4: " . $e->getMessage();
+        }
+    }
+
+    public function destroy($id) {
+        try {
+            $query = BD::getConexao()->prepare(
+                "DELETE FROM livro
+                WHERE id_Livro = :i"
+            );
+
+            $query->bindValue(':i', $id, PDO::PARAM_INT);
+
+            $query->execute();
+
+        }
+        catch(PDOException $e) {
+            echo "Erro #5: " . $e->getMessage();
+        }
+    }
+
+}
